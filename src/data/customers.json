@@ -1,0 +1,44 @@
+[
+  {
+    "id": "C1001",
+    "name": "Aiko Tanaka",
+    "phone": "090-1111-2222",
+    "postcode": "150-0001",
+    "language": "ja",
+    "plan": "unlimited_5g",
+    "monthlyFee": 7480,
+    "tenureMonths": 38,
+    "lastDiscountMonthsAgo": null,
+    "devices": [{ "id": "D-881", "model": "Router X200", "status": "online" }],
+    "openTickets": [],
+    "balanceDue": 0
+  },
+  {
+    "id": "C1002",
+    "name": "Rahul Mehta",
+    "phone": "080-3333-4444",
+    "postcode": "106-0032",
+    "language": "en",
+    "plan": "standard_20gb",
+    "monthlyFee": 4980,
+    "tenureMonths": 4,
+    "lastDiscountMonthsAgo": null,
+    "devices": [{ "id": "D-112", "model": "Router X100", "status": "offline" }],
+    "openTickets": [],
+    "balanceDue": 0
+  },
+  {
+    "id": "C1003",
+    "name": "Emma Wilson",
+    "phone": "070-5555-6666",
+    "postcode": "530-0001",
+    "language": "en",
+    "plan": "unlimited_5g",
+    "monthlyFee": 7480,
+    "tenureMonths": 26,
+    "lastDiscountMonthsAgo": 5,
+    "devices": [{ "id": "D-450", "model": "Router X200", "status": "degraded" }],
+    "openTickets": [],
+    "balanceDue": 12800
+  }
+]
