@@ -17,12 +17,17 @@ export type AgentEvent =
   | { type: "done"; trace: TurnTrace }
   | { type: "error"; message: string };
 
-const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
+/** The slice of the SDK the loop uses. Tests inject a scripted fake here. */
+export type ModelClient = Pick<Anthropic, "beta">;
+
+let defaultClient: Anthropic | null = null;
+const getDefaultClient = () => (defaultClient ??= new Anthropic()); // reads ANTHROPIC_API_KEY
 
 export async function runTurn(
   session: Session,
   userText: string,
   emit: (e: AgentEvent) => void = () => {},
+  injectedClient?: ModelClient,
 ): Promise<TurnTrace> {
   const trace: TurnTrace = {
     id: randomUUID(),
@@ -36,13 +41,14 @@ export async function runTurn(
     usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     toolCalls: [],
   };
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  if (!injectedClient && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     emit({ type: "error", message: "No API key: copy .env.example to .env and set ANTHROPIC_API_KEY, then restart." });
     trace.stopReason = "error";
     emit({ type: "done", trace });
     return trace;
   }
   session.messages.push({ role: "user", content: userText });
+  const client = injectedClient ?? getDefaultClient();
 
   try {
     while (trace.iterations < MAX_ITERATIONS) {
@@ -103,6 +109,12 @@ export async function runTurn(
         results.push({ type: "tool_result", tool_use_id: call.id, content: out.content, is_error: !out.ok });
       }
       session.messages.push({ role: "user", content: results });
+    }
+    if (trace.iterations >= MAX_ITERATIONS && trace.stopReason === "tool_use") {
+      // Runaway loop: stop spending tokens and hand over instead of failing silently.
+      trace.stopReason = "max_iterations";
+      session.escalated ??= { reason: "max_iterations", summary: `Agent stopped after ${MAX_ITERATIONS} model calls in one turn.` };
+      emit({ type: "error", message: `Stopped after ${MAX_ITERATIONS} model calls; a human specialist will follow up.` });
     }
   } catch (err) {
     const message =
