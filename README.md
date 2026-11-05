@@ -1,11 +1,15 @@
 # Sakura Mobile — Production-style AI Customer Support Agent
 
+[![CI](https://github.com/AshokRana25/cx-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/AshokRana25/cx-agent/actions/workflows/ci.yml)
+
 A customer-experience (CX) AI agent for a fictional Japanese telecom company, built on the Claude API.
 It handles **cancellation retention**, **router troubleshooting**, **billing/outage credits** and **plan advice**
 in **Japanese and English** — with real tool calls, policy guardrails enforced in code, RAG over policy docs,
 human handoff, an automated **eval suite with simulated customers**, and per-turn **observability**.
 
 > Built to practise the *Agent Development Lifecycle* (pilot → evals → production → continuous improvement).
+>
+> **Design notes:** [docs/DESIGN.md](docs/DESIGN.md) covers the decisions, trade-offs, failure modes and what would change in production.
 
 ## Architecture
 
@@ -24,7 +28,7 @@ React chat UI (web/)  ──SSE──►  Express API (src/server.ts)
 Eval harness (evals/): Claude-simulated customers → run agent → grade final world state → pass^k
 ```
 
-### Key design decisions (good interview talking points)
+### Key design decisions
 
 | Decision | Why |
 |---|---|
@@ -66,6 +70,18 @@ Terminal chat:
 ```bash
 npm run chat
 ```
+
+## Tests
+
+```bash
+npm test
+```
+
+36 offline tests run in under a second, with no API key or network. CI runs them on every push, along with the type check and the build.
+
+- **Guardrails** (`tests/tools.test.ts`): identity gate and lockout, discount and credit caps, cancellation confirmation, device ownership, upgrade rules, strict input schemas, the audit log, and isolation between sessions.
+- **Agent loop** (`tests/agent.test.ts`): a scripted fake model checks that parallel tool results go back in one message, that policy blocks reach the model as errors, that the cacheable prefix stays identical, and that refusals, runaway loops and API errors are handled.
+- **Retrieval** (`tests/rag.test.ts`): ids can be cited, ranking is correct, and queries reach the right documents.
 
 ## Evals
 
@@ -111,6 +127,8 @@ src/
   server.ts     Express API with SSE streaming
   cli.ts        terminal chat
   data/         customers.json + knowledge base (markdown)
+tests/          offline tests (node:test): guardrails, agent loop, retrieval
+docs/DESIGN.md  design decisions, failure modes, production plan
 evals/
   scenarios.ts  simulated-customer personas + state checks
   run.ts        runner, pass^k, latency/cost report
@@ -124,5 +142,7 @@ web/            React + Vite chat UI with tool-call and trace panels
 - [ ] **Voice mode**: speech-to-text → agent → text-to-speech, with barge-in (customer interrupts)
 - [ ] Persist sessions and traces (SQLite/Postgres) and add a metrics dashboard (containment rate, escalation rate, CSAT proxy)
 - [ ] Real integrations behind the same tool interface (Salesforce / Zendesk / MCP servers)
-- [ ] CI: run a small eval subset on every PR and block regressions
+- [x] CI: type check, offline tests and build on every push
+- [ ] CI: run a small live eval subset on every PR and block regressions
+- [ ] Publish pass^k eval results
 - [ ] Deploy (Docker + Cloud Run / Azure Container Apps)
